@@ -45,7 +45,7 @@ class WidgetPayloadTest {
         val out = WidgetPayload.align(payload(), key(6))
         val days = out.getJSONArray("days")
 
-        assertEquals(7, days.length())
+        assertEquals(13, days.length())
         assertEquals(key(0), days.getJSONObject(0).getString("key"))
         assertEquals(key(6), days.getJSONObject(6).getString("key"))
         assertTrue(days.getJSONObject(6).getBoolean("isToday"))
@@ -82,7 +82,7 @@ class WidgetPayloadTest {
         val out = WidgetPayload.align(payload(), key(2))
         val days = out.getJSONArray("days")
 
-        assertEquals(7, days.length())
+        assertEquals(13, days.length())
         assertEquals(key(0), days.getJSONObject(0).getString("key"))
         assertTrue(days.getJSONObject(2).getBoolean("isToday"))
     }

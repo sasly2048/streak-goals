@@ -226,7 +226,7 @@ object CardBitmaps {
 
     private fun levelColor(accent: Int, level: Int, emptyColor: Int?): Int {
         if (level <= 0 && emptyColor != null) {
-            return if (level == -1) withAlpha(emptyColor, 0.35f) else emptyColor
+            return if (level == -1) withAlpha(emptyColor, Color.alpha(emptyColor) / 255f * 0.35f) else emptyColor
         }
         if (accent == GOAL_GREEN && level in 1..4) return GOAL_GREENS[level - 1]
         val alpha = when (level) {
