@@ -157,10 +157,10 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     useEmptyStore();
 
-    test('seeding runs once and keeps the 32 films already seen', () async {
+    test('seeding runs once and starts the film count at zero', () async {
       await GoalSeed.run();
       expect(LocalStore.readHabits(), hasLength(6));
-      expect(GoalsState.load().watched, hasLength(32));
+      expect(GoalsState.load().watched, isEmpty);
       expect(GoalsState.load().paceOn(AppClock.today()), 0);
       await LocalStore.writeSetting('accentColor', 1);
       await GoalSeed.run();
@@ -176,7 +176,7 @@ void main() {
         ];
       await goals.markWatched(goals.films.single);
       await goals.markWatched(goals.films.single);
-      expect(goals.seen, 33);
+      expect(goals.seen, 1);
       expect(habits.byId(GoalIds.movies)!.isCompletedOn(AppClock.today()), isTrue);
     });
 
