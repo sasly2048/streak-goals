@@ -192,7 +192,8 @@ String? channelPath(String input) {
   return null;
 }
 
-Future<({int? subscribers, List<DateTime> uploads})> fetchYouTube(
+/// [uploads] is null when the feed is down, which YouTube's often is.
+Future<({int? subscribers, List<DateTime>? uploads})> fetchYouTube(
   String channel,
 ) async {
   final path = channelPath(channel);
@@ -218,7 +219,11 @@ Future<({int? subscribers, List<DateTime> uploads})> fetchYouTube(
   );
   return (
     subscribers: info.subscribers,
-    // A channel with no videos has no feed.
-    uploads: feed.status == 200 ? parseUploads(feed.body) : <DateTime>[],
+    uploads: switch (feed.status) {
+      200 => parseUploads(feed.body),
+      // A channel with no videos has no feed.
+      404 => const <DateTime>[],
+      _ => null,
+    },
   );
 }

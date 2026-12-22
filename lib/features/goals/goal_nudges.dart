@@ -41,26 +41,36 @@ class GoalNudges {
     'Past you made a promise.',
   ];
 
-  static Future<void> _last = Future.value();
+  static bool _planning = false;
+  static bool _stale = false;
 
   /// Plans the next week from what is stored, so it also works when a goal is
-  /// checked from a notification or a widget while the app is closed.
-  static Future<void> replan() => _last = _last.then((_) async {
+  /// checked from a notification or a widget while the app is closed. A call
+  /// that lands during another one makes that one plan again.
+  static Future<void> replan() async {
+    _stale = true;
+    if (_planning) return;
+    _planning = true;
+    try {
+      while (_stale) {
+        _stale = false;
         if (!LocalStore.setting('goalsSeeded', false)) return;
-        try {
-          await NotificationService().scheduleNudges(
-            LocalStore.setting('goalNudges', true)
-                ? plan(
-                    LocalStore.readHabits().values.toList(),
-                    GoalsState.load(),
-                    DateTime.now(),
-                  )
-                : const [],
-          );
-        } catch (e) {
-          debugPrint('Could not plan the nudges: $e');
-        }
-      });
+        await NotificationService().scheduleNudges(
+          LocalStore.setting('goalNudges', true)
+              ? plan(
+                  LocalStore.readHabits().values.toList(),
+                  GoalsState.load(),
+                  DateTime.now(),
+                )
+              : const [],
+        );
+      }
+    } catch (e) {
+      debugPrint('Could not plan the nudges: $e');
+    } finally {
+      _planning = false;
+    }
+  }
 
   static List<Nudge> plan(List<Habit> all, GoalsState goals, DateTime now) {
     final habits = all.where((h) => h.isDailyGoal && !h.isArchived).toList();

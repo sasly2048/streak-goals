@@ -193,7 +193,7 @@ class GoalsController extends ChangeNotifier {
     if (state.youtube.isNotEmpty) {
       await attempt('YouTube', () async {
         final channel = await fetchYouTube(state.youtube);
-        for (final at in channel.uploads) {
+        for (final at in channel.uploads ?? const <DateTime>[]) {
           await habits.credit(GoalIds.youtube, at);
         }
         final count = channel.subscribers;
@@ -203,6 +203,11 @@ class GoalsController extends ChangeNotifier {
           );
         }
         await setSubscribers(count);
+        if (channel.uploads == null) {
+          throw const SyncException(
+            'YouTube\'s upload feed is down. It will be checked again next time, or tick the goal yourself.',
+          );
+        }
       });
     }
     problems = failed;

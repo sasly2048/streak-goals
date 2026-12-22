@@ -36,7 +36,7 @@ class TodosWidgetService {
     try {
       await HomeWidgetService.prepare();
       await HomeWidget.saveWidgetData<String>('todos_data', _encode(todos));
-      await HomeWidget.updateWidget(androidName: _provider, iOSName: _provider);
+      await HomeWidgetService.updateProvider(_provider);
     } catch (e) {
       debugPrint('To-do widget sync failed: $e');
     }
