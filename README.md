@@ -59,12 +59,12 @@ It starts with my own six goals. Edit them, remove them, or add yours.
 
 ## Extra features: connectors
 
-I added these two for my own use. They are extras: the habit tracker works without connecting either one.
+I added these two for my own use, because films and videos are goals too. They are extras: the habit tracker works without connecting either one.
 
-- **Letterboxd:** reads your public diary feed, and an export ZIP brings in older history. It also has a tracker for the Letterboxd Top 500, with posters, search, progress, and a pick for what to watch next.
-- **YouTube:** reads your public channel page for subscribers and uploads, and shows progress to the next milestone.
+- 🍿 **Letterboxd:** reads your public diary feed, and an export ZIP brings in older history. It also has a tracker for the Letterboxd Top 500, with posters, search, progress, and a pick for what to watch next.
+- 🎬 **YouTube:** reads your public channel page for subscribers and uploads, and shows progress to the next milestone.
 
-**Want another one?** Fork the project and add your own. The existing connectors are in [`goal_sync.dart`](lib/features/goals/goal_sync.dart), which is a good starting point, and pull requests are welcome.
+🔌 **Want another one?** Fork the project and add your own. The existing connectors are in [`goal_sync.dart`](lib/features/goals/goal_sync.dart), which is a good starting point, and pull requests are welcome.
 
 ## Technology stack
 
