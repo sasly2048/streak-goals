@@ -52,6 +52,7 @@ object WidgetOptimistic {
     private fun resummarize(root: JSONObject, habit: JSONObject, today: Int, before: Boolean) {
         val summary = root.optJSONObject("summary") ?: return
         if (today < 0 || habit.optBoolean("tracking", false)) return
+        if (!habit.optBoolean("daily", true)) return
         if (habit.optJSONArray("scheduled")?.optBoolean(today, true) == false) return
         val after = doneOn(habit, today)
         if (after == before) return

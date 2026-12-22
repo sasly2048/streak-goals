@@ -334,7 +334,7 @@ class WidgetConfigActivity : ComponentActivity() {
         var border by remember { mutableStateOf(initialBorder) }
         var borderWidth by remember { mutableStateOf(initialBorderWidth) }
         var habitId by remember { mutableStateOf(initialHabit) }
-        var allColor by remember { mutableStateOf(initialAllColor ?: brand.toArgb()) }
+        var allColor by remember { mutableStateOf(initialAllColor ?: CardBitmaps.GOAL_GREEN) }
         var layout by remember { mutableStateOf(initialLayout) }
         var custom by remember { mutableStateOf(false) }
         var followSystem by remember { mutableStateOf(initialFollowSystem) }
@@ -685,7 +685,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                 borderWidth = 2
                                 custom = false
                                 lightCustom = false
-                                allColor = brand.toArgb()
+                                allColor = CardBitmaps.GOAL_GREEN
                                 layout = HeatmapConfig.LAYOUT_CLASSIC
                                 art = true
                                 span = 7

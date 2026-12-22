@@ -164,7 +164,7 @@ object WidgetPayload {
             }
             if (scheduled == null) continue
             scheduling = true
-            if (scheduled.optBoolean(end, false)) {
+            if (scheduled.optBoolean(end, false) && habit.optBoolean("daily", true)) {
                 due++
                 if (completions.optBoolean(TODAY, false)) doneToday++
             }

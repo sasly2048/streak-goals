@@ -394,7 +394,7 @@ data class HabitCardData(
             id = null,
             name = WidgetText.get(context, "activity", "Activity"),
             description = "",
-            color = allColor ?: BRAND,
+            color = allColor ?: CardBitmaps.GOAL_GREEN,
             iconPath = root.optString("fallbackIconPath", ""),
             iconTintable = true,
             kind = 0,
