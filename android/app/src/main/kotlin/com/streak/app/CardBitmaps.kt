@@ -213,10 +213,22 @@ object CardBitmaps {
         else -> ceil(count / max(1.0, target) * 4).toInt().coerceIn(1, 4)
     }
 
+    /** The activity grid's default colour, drawn in the app's own shades. */
+    const val GOAL_GREEN = 0xFF30A14E.toInt()
+
+    /** Same as goalGreens in goal_shade.dart: more done, darker green. */
+    private val GOAL_GREENS = intArrayOf(
+        0xFF9BE9A8.toInt(),
+        0xFF40C463.toInt(),
+        GOAL_GREEN,
+        0xFF216E39.toInt(),
+    )
+
     private fun levelColor(accent: Int, level: Int, emptyColor: Int?): Int {
         if (level <= 0 && emptyColor != null) {
             return if (level == -1) withAlpha(emptyColor, 0.35f) else emptyColor
         }
+        if (accent == GOAL_GREEN && level in 1..4) return GOAL_GREENS[level - 1]
         val alpha = when (level) {
             -1 -> 0.08f
             1 -> 0.40f

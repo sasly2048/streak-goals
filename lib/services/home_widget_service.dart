@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
@@ -10,6 +11,7 @@ import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/core/icons/habit_icons.dart';
 import 'package:streak/core/utils/app_dirs.dart';
 import 'package:streak/features/focus/data/focus_session.dart';
+import 'package:streak/features/goals/goal_shade.dart';
 import 'package:streak/features/habits/data/habit.dart';
 import 'package:streak/features/statistics/data/habit_stats.dart';
 import 'package:streak/l10n/app_localizations.dart';
@@ -320,6 +322,7 @@ class HomeWidgetService {
         'streak': habit.currentStreak,
         'best': habit.longestStreak,
         'tracking': habit.tracking,
+        'daily': habit.isDailyGoal,
         'weight': habit.difficultyWeight,
         'perDayTarget': habit.effectiveTarget,
         'clock': habit.isTimeAmount,
@@ -370,7 +373,7 @@ class HomeWidgetService {
         .fold<int>(0, (a, b) => a > b ? a : b);
 
     final due = counted
-        .where((h) => !h.isPausedOn(today) && h.isScheduledOn(today))
+        .where((h) => h.isDailyGoal && !h.isPausedOn(today) && h.isScheduledOn(today))
         .toList();
 
     final finished = due
@@ -443,7 +446,9 @@ class HomeWidgetService {
       if (active.isEmpty) return 0;
       final done = active.where((h) => h.isCompletedOn(day)).length;
       if (done == 0) return 0;
-      return (done / active.length * 4).ceil().clamp(1, 4);
+      // Measured against the daily goals, like the grid in the app, so weekly
+      // ones deepen a day but never keep it from the darkest shade.
+      return goalLevel(done, max(1, active.where((h) => h.isDailyGoal).length));
     }).toList();
   }
 

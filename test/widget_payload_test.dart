@@ -108,6 +108,34 @@ void main() {
     expect(summary['perfectStreak'], 2);
   });
 
+  test('weekly goals never hold back the day, but still deepen its shade',
+      () async {
+    final today = AppClock.today();
+    Future<Map<String, dynamic>> withDaily(int done) => _payloadOf([
+          for (var i = 0; i < 4; i++)
+            testHabit(id: 'd$i', name: 'Daily', done: [if (i < done) today]),
+          testHabit(
+            id: 'films',
+            name: 'Films',
+            interval: HabitInterval.weekly,
+            done: [if (done == 1) today],
+          ),
+        ]);
+    int shade(Map<String, dynamic> p) =>
+        (p['heatmap'] as List).lastWhere((l) => l != -1) as int;
+
+    final full = await withDaily(4);
+    expect(full['summary'], containsPair('total', 4));
+    expect(full['summary'], containsPair('doneToday', 4));
+    expect(shade(full), 4);
+    expect((full['habits'] as List).map((h) => h['daily']),
+        [true, true, true, true, false]);
+
+    final one = await withDaily(1);
+    expect(one['summary'], containsPair('doneToday', 1));
+    expect(shade(one), 2);
+  });
+
   test('archived habits stay out of the widget', () async {
     final payload = await _payloadOf([
       testHabit(id: 'a', name: 'Read'),
