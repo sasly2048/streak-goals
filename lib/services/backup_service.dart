@@ -109,6 +109,9 @@ class BackupService {
             .toList(),
       };
 
+  static String snapshot() =>
+      jsonEncode(_payload(LocalStore.readHabits().values.toList()));
+
   static bool _hasContent(List<Habit> habits) =>
       habits.isNotEmpty ||
       LocalStore.readNotes().isNotEmpty ||

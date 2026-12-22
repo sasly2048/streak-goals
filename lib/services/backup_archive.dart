@@ -41,6 +41,7 @@ const backupSettingKeys = {
   'focusLeadIn',
   'focusLongBreak',
   'focusMinutes',
+  'goals',
   'focusProfiles',
   'focusRepeatOne',
   'focusScene',

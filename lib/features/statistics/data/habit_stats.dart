@@ -181,7 +181,19 @@ class HabitStats {
   static int? rateOf(List<Habit> habits, DateTime from, DateTime to) =>
       _rate(habits, from, to);
 
+  static bool isPerfectDay(Iterable<Habit> habits, DateTime day) {
+    final due = habits.where(
+      (h) =>
+          h.isDailyGoal &&
+          !h.isArchived &&
+          h.isScheduledOn(day) &&
+          !h.isPausedOn(day),
+    );
+    return due.isNotEmpty && due.every((h) => h.isCompletedOn(day));
+  }
+
   static bool _isDue(Habit habit, DateTime day) {
+    if (!habit.isDailyGoal) return false;
     if (day.isBefore(habit.startedAt)) return false;
     if (!day.isAfter(habit.startedAt) && !habit.isCompletedOn(day)) {
       return false;

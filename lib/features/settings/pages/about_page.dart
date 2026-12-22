@@ -184,7 +184,13 @@ class _AboutPageState extends State<AboutPage> {
               style: storyStyle,
             ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
+          Text(
+            'Based on Streak by InlitX. Free software under the GNU GPLv3.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: muted),
+          ),
+          const SizedBox(height: 24),
           Entrance(
             index: 4,
             delay: _base,

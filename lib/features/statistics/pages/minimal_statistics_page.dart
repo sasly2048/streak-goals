@@ -183,7 +183,8 @@ class _MinimalStatisticsPageState extends State<MinimalStatisticsPage> {
                       child: YearHeatmap(
                         year: _year,
                         dailyCounts: stats.dailyCounts,
-                        maxCount: scoped.length,
+                        goals: true,
+          maxCount: scoped.where((h) => h.isDailyGoal).length,
                         color: accent,
                         habit: habit,
                       ),

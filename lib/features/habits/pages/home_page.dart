@@ -59,6 +59,7 @@ import 'package:streak/features/habits/widgets/habit_links_sheet.dart';
 import 'package:streak/features/settings/pages/settings_page.dart';
 import 'package:streak/features/habits/widgets/day_actions_sheet.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
+import 'package:streak/features/statistics/data/habit_stats.dart';
 import 'package:streak/features/statistics/pages/statistics_page.dart';
 import 'package:streak/features/todos/pages/todos_page.dart';
 import 'package:streak/features/focus/state/focus_controller.dart';
@@ -166,9 +167,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
   void _celebrate() => _confetti.value++;
 
   void _payout(HabitsController controller, DateTime date) {
-    final counted = controller.habits.where((h) => !h.tracking);
-    final due = counted.where((h) => h.isScheduledOn(date));
-    final perfect = due.isNotEmpty && due.every((h) => h.isCompletedOn(date));
+    final perfect = HabitStats.isPerfectDay(controller.habits, date);
     _coinAmount = CoinLedger.perCheck +
         (perfect ? CoinLedger.perPerfectDay : 0);
     _coins.value++;
@@ -685,7 +684,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
               final active = all
                   .where((h) => !h.isPausedOn(today) && h.isScheduledOn(today))
                   .toList();
-              final counted = active.where((h) => !h.tracking).toList();
+              final counted = active.where((h) => h.isDailyGoal).toList();
               final finished = counted
                   .where((h) => h.isCompletedOn(today) || h.isCoveredOn(today))
                   .toList();

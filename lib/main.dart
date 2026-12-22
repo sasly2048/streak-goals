@@ -19,6 +19,11 @@ import 'package:streak/features/focus/pages/focus_page.dart';
 import 'package:streak/features/focus/state/focus_actions.dart';
 import 'package:streak/features/focus/state/focus_controller.dart';
 import 'package:streak/features/focus/widgets/focus_pill.dart';
+import 'package:streak/features/goals/cloud_account.dart';
+import 'package:streak/features/goals/goal_seed.dart';
+import 'package:streak/features/goals/goals_controller.dart';
+import 'package:streak/features/goals/goals_page.dart';
+import 'package:streak/features/goals/perfect_day.dart';
 import 'package:streak/features/habits/data/habit.dart';
 import 'package:streak/features/habits/data/streak_milestones.dart';
 import 'package:streak/features/habits/pages/habit_details_page.dart';
@@ -111,6 +116,7 @@ Future<void> _startup() async {
   );
   AppClock.cutoffHour = LocalStore.setting('dayCutoff', 0);
   Habit.secondChances = LocalStore.setting('secondChances', true);
+  await GoalSeed.run();
   await WidgetActionService.drain(
     LocalStore.readHabits(),
     todos: LocalStore.readTodos(),
@@ -120,6 +126,8 @@ Future<void> _startup() async {
 
   NotificationService.onOpenHabit = _openHabit;
   NotificationService.onOpenTodos = _openTodos;
+  NotificationService.onOpenNudge = _openNudge;
+  HabitsController.onPerfectDay = showPerfectDay;
   NotificationService.onHabitsChanged = _reloadHabits;
   NotificationService.onTodosChanged = _reloadTodos;
   NotificationService.onMilestonesOff = _muteMilestones;
@@ -202,6 +210,14 @@ void _run() {
             return controller;
           },
         ),
+        ChangeNotifierProvider(create: (_) => CloudAccount()),
+        ChangeNotifierProvider(
+          lazy: false,
+          create: (context) => GoalsController(
+            habits: context.read<HabitsController>(),
+            cloud: context.read<CloudAccount>(),
+          )..start(),
+        ),
       ],
       child: DeskIslandHost.supported
           ? const DeskIslandViews(app: StreakApp())
@@ -214,6 +230,10 @@ const _appChannel = MethodChannel('streak/app_icon');
 
 void _openHabit(String habitId) {
   AppNavigator.push(HabitDetailsPage(habitId: habitId), fade: true);
+}
+
+void _openNudge(String page) {
+  if (page == 'goals') AppNavigator.push(const GoalsPage(), fade: true);
 }
 
 void _reloadHabits() {

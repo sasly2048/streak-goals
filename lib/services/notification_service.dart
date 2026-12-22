@@ -14,6 +14,7 @@ import 'package:streak/core/utils/amount_format.dart';
 import 'package:streak/core/utils/app_dirs.dart';
 import 'package:streak/features/habits/data/completion.dart';
 import 'package:streak/features/habits/data/completion_ops.dart';
+import 'package:streak/features/goals/goal_nudges.dart';
 import 'package:streak/features/habits/data/habit.dart';
 import 'package:streak/features/habits/data/reminder.dart';
 import 'package:streak/features/habits/data/streak_milestones.dart';
@@ -162,7 +163,46 @@ class NotificationService {
     openFromPayload(id);
   }
 
+  static const nudgePrefix = 'nudge:';
+  static const _nudgeBase = -2000000;
+  static void Function(String page)? onOpenNudge;
+
+  /// Replaces every planned nudge with [plan].
+  Future<void> scheduleNudges(List<Nudge> plan) async {
+    if (!Platform.isAndroid) return;
+    if (!_ready) await initialize();
+    await _cancelMany([
+      for (final n in await _pending())
+        if (n.payload?.startsWith(nudgePrefix) ?? false) n.id,
+    ]);
+    for (final (i, nudge) in plan.indexed) {
+      await _zonedSchedule(
+        _nudgeBase - i,
+        nudge.title,
+        nudge.body,
+        tz.TZDateTime.from(nudge.at, tz.local),
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            'goal_nudges',
+            'Goal nudges',
+            channelDescription: 'Daily plan, film picks and streak alerts',
+            importance: Importance.max,
+            priority: Priority.high,
+            color: const Color(0xFF30A14E),
+            icon: 'ic_stat_notify',
+            styleInformation: BigTextStyleInformation(nudge.body),
+          ),
+        ),
+        payload: '$nudgePrefix${nudge.page}',
+      );
+    }
+  }
+
   static void openFromPayload(String payload) {
+    if (payload.startsWith(nudgePrefix)) {
+      onOpenNudge?.call(payload.substring(nudgePrefix.length));
+      return;
+    }
     if (payload.startsWith(_todoPayload)) {
       onOpenTodos?.call(payload.substring(_todoPayload.length));
     } else {
@@ -1168,6 +1208,7 @@ class NotificationService {
       final payload = n.payload;
       if (payload == null || payload.isEmpty) continue;
       if (payload.startsWith(_todoPayload)) continue;
+      if (payload.startsWith(nudgePrefix)) continue;
       if (!liveHabitIds.contains(payload)) orphans.add(n.id);
     }
     await _cancelMany(orphans);
@@ -1445,6 +1486,7 @@ class NotificationActions {
 
       await LocalStore.writeHabit(updated);
       habits[habitId] = updated;
+      await GoalNudges.replan();
       if (habit.fromLastDone ||
           habit.followsMisses ||
           habit.silencesRemindersOn(today) !=

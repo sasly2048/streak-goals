@@ -78,7 +78,7 @@ class CoinLedger {
       var due = false;
       var all = true;
       for (var i = 0; i < counted.length; i++) {
-        if (day > shares[i].last) continue;
+        if (day > shares[i].last || !counted[i].isDailyGoal) continue;
         if (!shares[i].everyDay &&
             !counted[i].isScheduledOn(date ??= epochDayDate(day))) {
           continue;

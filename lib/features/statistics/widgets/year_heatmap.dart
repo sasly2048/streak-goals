@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:streak/app/theme/app_tokens.dart';
 import 'package:streak/core/extensions/date_extensions.dart';
+import 'package:streak/features/goals/goal_shade.dart';
 import 'package:streak/features/habits/data/habit.dart';
 import 'package:provider/provider.dart';
 import 'package:streak/features/habits/widgets/habit_heatmap.dart';
@@ -18,6 +19,7 @@ class YearHeatmap extends StatefulWidget {
     this.maxCount = 1,
     this.habit,
     this.express = false,
+    this.goals = false,
   });
 
   final int year;
@@ -26,6 +28,7 @@ class YearHeatmap extends StatefulWidget {
   final Color color;
   final Habit? habit;
   final bool express;
+  final bool goals;
 
   @override
   State<YearHeatmap> createState() => _YearHeatmapState();
@@ -120,6 +123,7 @@ class _YearHeatmapState extends State<YearHeatmap> {
       if (date.isAfter(today)) return empty.withValues(alpha: 0.4);
       final count = widget.dailyCounts[date.dayKey] ?? 0;
       if (count <= 0) return empty;
+      if (widget.goals) return goalShade(context, count, max);
       final ratio = (count / max).clamp(0.25, 1.0);
       return Color.lerp(widget.color.withValues(alpha: 0.35), widget.color, ratio)!;
     }

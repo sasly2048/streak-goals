@@ -340,7 +340,8 @@ class Habit {
   static bool weighDifficulty = false;
   static int weekStart = DateTime.monday;
   static bool secondChances = false;
-  static const chanceEvery = 30;
+  static const chanceEvery = 7;
+  static const starterChances = 1;
   static const chanceCap = 3;
 
   int get difficultyWeight => !weighDifficulty
@@ -476,6 +477,12 @@ class Habit {
       (interval != HabitInterval.weekdays ||
           scheduleWeekdays.isEmpty ||
           scheduleWeekdays.contains(weekday));
+
+  /// Counts toward a perfect day. Weekly and monthly quotas have no due day.
+  bool get isDailyGoal =>
+      !tracking &&
+      interval != HabitInterval.weekly &&
+      interval != HabitInterval.monthly;
 
   bool isPausedOn(DateTime date) =>
       isRestDay(date) || vacations.any((v) => v.contains(date));
@@ -892,7 +899,7 @@ class Habit {
     final daily = interval == HabitInterval.daily;
     var run = 0;
     var best = 0;
-    var bank = 0;
+    var bank = starterChances;
     var missed = false;
     var saved = <DateTime>[];
     final used = <int>{};

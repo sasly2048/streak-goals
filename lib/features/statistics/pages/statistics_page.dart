@@ -143,7 +143,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
                   child: YearHeatmap(
                     year: _year,
                     dailyCounts: stats.dailyCounts,
-                    maxCount: scoped.length,
+                    goals: true,
+          maxCount: scoped.where((h) => h.isDailyGoal).length,
                     color: accent,
                     habit: _habitId == null ? null : scoped.first,
                   ),
