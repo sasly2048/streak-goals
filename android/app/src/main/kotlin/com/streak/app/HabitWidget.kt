@@ -55,6 +55,19 @@ private const val ROW_GAP = 5f
 private const val ICON = 20f
 private const val RIGHT_INSET = 8f
 
+private const val MIN_PITCH = 28f
+private const val MAX_PITCH = 52f
+
+/**
+ * Height of one row with its gap. Rows share the room evenly so none is wasted
+ * below them: every goal when they fit, otherwise as many whole rows as stay
+ * easy to tap, and the list scrolls to the rest.
+ */
+internal fun rowPitch(room: Float, count: Int): Float {
+    val rows = (room / MIN_PITCH).toInt().coerceIn(1, maxOf(1, count))
+    return (room / rows).coerceIn(MIN_PITCH, MAX_PITCH)
+}
+
 private data class Grid(val inner: Float, val name: Float, val cell: Float, val dot: Float, val first: Int, val span: Int, val row: Float, val gap: Float)
 
 private fun series(habit: JSONObject, name: String, day: Int): Any? =
@@ -116,15 +129,12 @@ class HabitWidget : GlanceAppWidget() {
             .filterNot { chosen.todayOnly && series(it, "scheduled", TODAY_INDEX) == false }
         val header = HEADER * WidgetDraw.textScale(context)
         val room = size.height.value - PAD * 2 - header - LIST_GAP
-        val want = minOf(3, shown.size)
-        val tight = want > 0 && want * ROW + (want - 1) * ROW_GAP > room
+        val pitch = rowPitch(room, shown.size)
+        val tight = pitch < ROW
         val look = if (tight) chosen.copy(compact = true) else chosen
-        val grid = if (look.compact) {
-            val row = if (want > 0) ((room - (want - 1) * 3f) / want).coerceIn(22f, 30f) else 30f
-            Grid(inner, name, cell, minOf(18f, cell - 4f, row - 6f), first, span, row, 3f)
-        } else {
-            Grid(inner, name, cell, minOf(22f, cell - 4f), first, span, ROW, ROW_GAP)
-        }
+        val gap = if (look.compact) 3f else ROW_GAP
+        val row = pitch - gap
+        val grid = Grid(inner, name, cell, minOf(if (look.compact) 18f else 22f, cell - 4f, row - 6f), first, span, row, gap)
         val pastFirst = data.optBoolean("pastFirst", false)
         val keys = List(span) {
             dayAt(data, first + it)?.optString("key") ?: WidgetPayload.todayKey(context)
@@ -143,24 +153,12 @@ class HabitWidget : GlanceAppWidget() {
             }
             if (shown.isEmpty()) {
                 EmptyNote(WidgetText.get(context, "todos_empty", "Nothing left for today"), style)
-            } else if (!look.arrows) {
+            } else {
                 LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
                     items(shown.size) { index ->
                         Box(edge) { HabitRow(context, style, grid, density, shown[index], keys, index == shown.size - 1, pastFirst, look) }
                     }
                 }
-            } else {
-                val space = room + WidgetScroll.extra(context, appWidgetId, size.height.value)
-                val more = shown.size > WidgetScroll.rows(space, grid.row + grid.gap, grid.gap)
-                val per = WidgetScroll.rows(if (more) space - WidgetScroll.FOOTER else space, grid.row + grid.gap, grid.gap)
-                val from = WidgetScroll.offset(context, appWidgetId, shown.size, per)
-                val fit = shown.drop(from).take(per)
-                Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                    fit.forEachIndexed { index, habit ->
-                        Box(edge) { HabitRow(context, style, grid, density, habit, keys, index == fit.size - 1, pastFirst, look) }
-                    }
-                }
-                if (more) WidgetScroll.Arrows(context, style.content, appWidgetId, density, from, per, shown.size, PAD)
             }
         }
     }
@@ -279,7 +277,7 @@ class HabitWidget : GlanceAppWidget() {
         var done = 0
         for (i in 0 until habits.length()) {
             val habit = habits.optJSONObject(i) ?: continue
-            if (habit.optBoolean("tracking", false)) continue
+            if (habit.optBoolean("tracking", false) || !habit.optBoolean("daily", true)) continue
             if (habit.has("scheduled") && series(habit, "scheduled", day) != true) continue
             due++
             if (series(habit, "completions", day) == true) done++
