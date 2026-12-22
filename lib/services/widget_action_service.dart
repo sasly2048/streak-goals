@@ -6,6 +6,7 @@ import 'package:streak/core/database/local_store.dart';
 import 'package:streak/core/utils/app_dirs.dart';
 import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/features/habits/data/completion_ops.dart';
+import 'package:streak/features/goals/goal_nudges.dart';
 import 'package:streak/features/habits/data/habit.dart';
 import 'package:streak/features/habits/data/habit_links.dart';
 import 'package:streak/features/habits/data/todo_credit.dart';
@@ -87,6 +88,7 @@ class WidgetActionService {
       await LocalStore.writeTodo(todo);
       await NotificationService().scheduleTodo(todo);
     }
+    if (touched.isNotEmpty) await GoalNudges.replan();
     return touched.isNotEmpty || ticked.isNotEmpty;
   }
 

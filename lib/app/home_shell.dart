@@ -26,6 +26,8 @@ import 'package:streak/core/widgets/page_motion.dart';
 import 'package:streak/core/widgets/glass.dart';
 import 'package:streak/features/focus/state/focus_actions.dart';
 import 'package:streak/features/focus/state/focus_controller.dart';
+import 'package:streak/features/goals/goals_controller.dart';
+import 'package:streak/features/goals/goals_page.dart';
 import 'package:streak/features/habits/data/habit.dart';
 import 'package:streak/features/habits/pages/day_timeline_page.dart';
 import 'package:streak/features/habits/pages/habit_details_page.dart';
@@ -60,7 +62,7 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-enum _Tab { today, todos, plan, stats, settings }
+enum _Tab { today, goals, todos, plan, stats, settings }
 
 final _paneTab = ValueNotifier(_Tab.today);
 
@@ -359,6 +361,7 @@ class _HomeShellState extends State<HomeShell>
     final express = settings.isExpressStyle;
     final tabs = [
       _Tab.today,
+      if (GoalsController.enabled) _Tab.goals,
       if (settings.todosEnabled) _Tab.todos,
       if (settings.planningEnabled) _Tab.plan,
       _Tab.stats,
@@ -479,6 +482,7 @@ Widget _framed(BuildContext context, _Tab tab) =>
 
 Widget _pageOf(_Tab tab) => switch (tab) {
       _Tab.today => const HomePage(),
+      _Tab.goals => const GoalsPage(),
       _Tab.todos => const TodosPage(),
       _Tab.plan => const DayTimelinePage(),
       _Tab.stats => const StatisticsPage(),
@@ -487,6 +491,7 @@ Widget _pageOf(_Tab tab) => switch (tab) {
 
 IconData _iconOf(_Tab tab) => switch (tab) {
       _Tab.today => LucideIcons.house,
+      _Tab.goals => LucideIcons.trophy,
       _Tab.todos => LucideIcons.listChecks,
       _Tab.plan => LucideIcons.calendarClock,
       _Tab.stats => LucideIcons.chartColumn,
@@ -495,6 +500,7 @@ IconData _iconOf(_Tab tab) => switch (tab) {
 
 String _labelOf(BuildContext context, _Tab tab) => switch (tab) {
       _Tab.today => context.l10n.today,
+      _Tab.goals => 'Goals',
       _Tab.todos => context.l10n.todos,
       _Tab.plan => context.l10n.plan_tab,
       _Tab.stats => context.l10n.stats,

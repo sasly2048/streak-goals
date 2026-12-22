@@ -74,6 +74,7 @@ flutter:
     - assets/icon.png
     - assets/support-cat.png
     - assets/sounds/
+    - assets/goals/
     - assets/backgrounds/
     - assets/room/items/
     - assets/room/anim/

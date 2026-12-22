@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:streak/features/goals/goal_nudges.dart';
+import 'package:streak/features/statistics/data/habit_stats.dart';
 import 'package:streak/core/database/local_store.dart';
 import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/core/utils/cover_storage.dart';
@@ -288,6 +291,22 @@ class HabitsController extends ChangeNotifier {
     await _apply(habit, CompletionOps.toggle(habit, date), chime: !fromFocus);
   }
 
+  /// Set by the app to celebrate the moment today's last daily goal lands.
+  static void Function(int streak)? onPerfectDay;
+
+  /// Checks [id] on [date] for something that happened elsewhere, like a sync.
+  Future<void> credit(String id, DateTime date) async {
+    final habit = _habits[id];
+    if (habit == null ||
+        habit.isArchived ||
+        habit.isCompletedOn(date) ||
+        date.atMidnight.isBefore(habit.startedAt) ||
+        date.atMidnight.isAfter(AppClock.today())) {
+      return;
+    }
+    await toggle(id, date);
+  }
+
   Future<void> creditTodo(Todo? before, Todo? after, List<Todo> todos) async {
     final linked = {
       for (final habit in _habits.values)
@@ -505,12 +524,20 @@ class HabitsController extends ChangeNotifier {
         updated.isCompletedOn(AppClock.now())) {
       CheckSound.play();
     }
+    final today = AppClock.now();
+    final wasPerfect = HabitStats.isPerfectDay(habits, today);
     _habits[habit.id] = updated;
     notifyListeners();
+    if (!wasPerfect && HabitStats.isPerfectDay(habits, today)) {
+      final counted = habits.where((h) => !h.tracking).toList();
+      onPerfectDay?.call(
+        HabitStats.perfectStreakOf(counted, AppClock.today()).current,
+      );
+    }
     HomeWidgetService.syncSoon(() => asMap);
     await LocalStore.guardWrites(() => LocalStore.writeHabit(updated));
+    unawaited(GoalNudges.replan());
     tellMilestones();
-    final today = AppClock.now();
     if (habit.reminders.isNotEmpty &&
         (habit.fromLastDone ||
             habit.followsMisses ||
@@ -695,6 +722,14 @@ class HabitsController extends ChangeNotifier {
     } catch (e) {
       return e.toString().replaceFirst('Exception: ', '');
     }
+  }
+
+  /// Replaces everything on the device with a backup read elsewhere.
+  Future<void> restoreRaw(String raw) async {
+    final data = BackupService.parse(raw);
+    await LocalStore.guardWrites(() => _applyBackup(data, replace: true));
+    notifyListeners();
+    await HomeWidgetService.sync(asMap);
   }
 
   Future<void> _applyBackup(BackupData data, {required bool replace}) async {

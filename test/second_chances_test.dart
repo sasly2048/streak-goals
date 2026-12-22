@@ -25,33 +25,38 @@ void main() {
   setUp(() => Habit.secondChances = true);
   tearDown(() => Habit.secondChances = false);
 
-  test('a short streak still breaks on the first miss', () {
-    final habit = _habit(20, {5});
-    expect(habit.currentStreak, 5);
+  test('the starter freeze covers the very first miss', () {
+    final habit = _habit(3, {1});
+    expect(habit.currentStreak, 3);
+    expect(habit.savedDays.single, _ago(1));
     expect(habit.chancesLeft, 0);
   });
 
-  test('thirty days earn one chance that covers a single miss', () {
-    final habit = _habit(40, {5});
-    expect(habit.currentStreak, 40);
-    expect(habit.savedDays.single, _ago(5));
-    expect(habit.chancesLeft, 0);
+  test('a second miss before earning another breaks the streak', () {
+    final habit = _habit(6, {4, 2});
+    expect(habit.currentStreak, 2);
+  });
+
+  test('seven done days earn one freeze', () {
+    expect(_habit(5, {}).chancesLeft, 1);
+    expect(_habit(6, {}).chancesLeft, 2);
   });
 
   test('two missed days in a row break the streak', () {
     final habit = _habit(80, {5, 6});
     expect(habit.currentStreak, 5);
+    expect(habit.chancesLeft, 0);
   });
 
-  test('chances pile up to three', () {
+  test('freezes pile up to three', () {
     final habit = _habit(200, {});
     expect(habit.chancesLeft, Habit.chanceCap);
     expect(habit.currentStreak, 201);
   });
 
-  test('today not done yet does not cost a chance', () {
-    final habit = _habit(40, {}, today: false);
-    expect(habit.currentStreak, 40);
+  test('today not done yet does not cost a freeze', () {
+    final habit = _habit(6, {}, today: false);
+    expect(habit.currentStreak, 6);
     expect(habit.chancesLeft, 1);
     expect(habit.savedDays, isEmpty);
   });
