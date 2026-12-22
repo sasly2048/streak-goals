@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>An Android habit tracker built to get you past day two.</strong><br>
-  Six goals, GitHub-style greens, a 500-film watchlist, and reminders that don't let you off easy.
+  Daily goals, GitHub-style greens, streak freezes, and reminders that don't let you off easy.
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@
   <img src="screenshots/goals/stats.png" width="24%" alt="Statistics screen" />
 </p>
 <p align="center">
-  <img src="screenshots/goals/goals.png" width="38%" alt="Goals tab with the year grid and film progress" />
+  <img src="screenshots/goals/goals.png" width="38%" alt="Goals tab with the year grid and Letterboxd progress" />
   <img src="screenshots/goals/widget.png" width="56%" alt="Week widget on the home screen" />
 </p>
 
@@ -37,7 +37,7 @@
 
 Most habit apps are easy to abandon on day two. Streak Goals keeps the interface that makes Streak pleasant to use and adds reasons to come back: a small daily core, freezes for the odd bad day, and notifications that name exactly what is left.
 
-It starts with six goals. All of them can be edited or removed.
+It starts with my own six goals. Edit them, remove them, or add yours.
 
 | Goal | Target | Counts towards a perfect day |
 | --- | --- | --- |
@@ -45,19 +45,26 @@ It starts with six goals. All of them can be edited or removed.
 | Coding | 1 problem a day | Yes |
 | Gym | Daily | Yes |
 | Productive time | One 25-minute focus session a day | Yes |
-| Letterboxd Top 500 | 2 films a week | No |
+| Films | 2 a week | No |
 | YouTube upload | 1 a week | No |
 
 ## What this fork adds
 
 - **Goals tab:** a year grid in GitHub greens, where darker means more of that day was done.
 - **Perfect days:** confetti when the last daily goal lands. Weekly goals never block it.
-- **Letterboxd Top 500:** posters, search, percentage watched, pace against the deadline, and a pick for what to watch next.
 - **Nudges:** a plan at 8 am, a push at 8 pm and a last call at 10:30 pm, plus film and upload reminders. They stop once the day is done.
 - **Freezes:** start with one, earn another every seven days, hold up to three. A freeze covers one missed day.
-- **Letterboxd and YouTube sync:** reads your public diary feed and channel page. A Letterboxd export ZIP brings in older history.
 - **Optional account:** back up to a Supabase project that you own.
 - **Widgets:** rows fill the week widget and scroll by swiping, and totals count daily goals only.
+
+## Extra features: connectors
+
+I added these two for my own use. They are extras: the habit tracker works without connecting either one.
+
+- **Letterboxd:** reads your public diary feed, and an export ZIP brings in older history. It also has a tracker for the Letterboxd Top 500, with posters, search, progress, and a pick for what to watch next.
+- **YouTube:** reads your public channel page for subscribers and uploads, and shows progress to the next milestone.
+
+**Want another one?** Fork the project and add your own. The existing connectors are in [`goal_sync.dart`](lib/features/goals/goal_sync.dart), which is a good starting point, and pull requests are welcome.
 
 ## Technology stack
 
@@ -66,7 +73,7 @@ It starts with six goals. All of them can be edited or removed.
 | App | Flutter 3.41.9, Dart, Provider |
 | Storage | Hive CE, on the device |
 | Widgets | Kotlin, Jetpack Glance, `home_widget` |
-| Sync | Letterboxd RSS, YouTube public pages and feed |
+| Connectors (optional) | Letterboxd RSS, YouTube public pages and feed |
 | Backup | Supabase Auth and Postgres with Row-Level Security (optional) |
 
 ## Build and install
@@ -102,7 +109,7 @@ Use only the anon key, never the `service_role` key. Row-Level Security keeps ea
 ## Project structure
 
 ```
-lib/features/goals/     Goals tab, film deck, nudges, sync, account
+lib/features/goals/     Goals tab, nudges, connectors, account
 assets/goals/           Top 500 list
 android/app/src/main/   Kotlin widgets
 supabase/schema.sql     Backup table and its access rules
