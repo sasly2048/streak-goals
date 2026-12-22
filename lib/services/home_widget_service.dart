@@ -37,6 +37,15 @@ class HomeWidgetService {
 
   static const appGroup = 'group.com.streak.app';
 
+  /// The provider classes stay in com.streak.app while the installed app id is
+  /// com.streak.goals. A bare androidName is looked up under the app id, so it
+  /// would never find them and the widgets would not refresh.
+  static Future<void> updateProvider(String provider) =>
+      HomeWidget.updateWidget(
+        qualifiedAndroidName: 'com.streak.app.$provider',
+        iOSName: provider,
+      );
+
   static bool _grouped = false;
 
   static Future<void> prepare() async {
@@ -178,7 +187,7 @@ class HomeWidgetService {
         _encode(habits, icons),
       );
       for (final provider in _providers) {
-        await HomeWidget.updateWidget(androidName: provider, iOSName: provider);
+        await updateProvider(provider);
       }
     } catch (e) {
       debugPrint('Widget sync failed: $e');
@@ -202,7 +211,7 @@ class HomeWidgetService {
         }),
       );
       for (final provider in _providers) {
-        await HomeWidget.updateWidget(androidName: provider, iOSName: provider);
+        await updateProvider(provider);
       }
     } catch (_) {}
   }

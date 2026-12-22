@@ -19,6 +19,20 @@ allprojects {
     }
 }
 
+// home_widget asks for "1.+" and "2.+", which now resolve to prereleases that
+// Kotlin 2.1 cannot read. Keep them on the versions the app itself uses.
+allprojects {
+    configurations.configureEach {
+        resolutionStrategy.force(
+            "androidx.glance:glance-appwidget:1.1.1",
+            "androidx.work:work-runtime-ktx:2.9.1",
+            "androidx.work:work-runtime:2.9.1",
+            "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2",
+            "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2",
+        )
+    }
+}
+
 val newBuildDir: Directory =
     rootProject.layout.buildDirectory
         .dir("../../build")
