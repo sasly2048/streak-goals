@@ -55,12 +55,19 @@ class GoalNudges {
       while (_stale) {
         _stale = false;
         if (!LocalStore.setting('goalsSeeded', false)) return;
+        FilmPlan? films;
+        try {
+          films = await FilmPlan.load();
+        } catch (e) {
+          debugPrint('No film nudges, the plan did not load: $e');
+        }
         await NotificationService().scheduleNudges(
           LocalStore.setting('goalNudges', true)
               ? plan(
                   LocalStore.readHabits().values.toList(),
                   GoalsState.load(),
                   DateTime.now(),
+                  films: films,
                 )
               : const [],
         );
@@ -72,7 +79,12 @@ class GoalNudges {
     }
   }
 
-  static List<Nudge> plan(List<Habit> all, GoalsState goals, DateTime now) {
+  static List<Nudge> plan(
+    List<Habit> all,
+    GoalsState goals,
+    DateTime now, {
+    FilmPlan? films,
+  }) {
     final habits = all.where((h) => h.isDailyGoal && !h.isArchived).toList();
     final today = DateTime(now.year, now.month, now.day);
     final streak = HabitStats.perfectStreakOf(habits, today).current;
@@ -111,17 +123,20 @@ class GoalNudges {
           ));
       }
 
-      final filmsDue = ahead > 7 - now.weekday ||
-          goals.watchedInWeekOf(now) < GoalsState.filmsPerWeek;
-      if ((day.weekday == DateTime.friday || day.weekday == DateTime.sunday) &&
-          filmsDue &&
-          goals.pickLabel.isNotEmpty) {
-        plan.add(Nudge(
-          at(18),
-          'Tonight: ${goals.pickLabel}',
-          '${goals.watched.length} of 500 watched. Popcorn time.',
-          page: 'goals',
-        ));
+      if (films != null &&
+          (day.weekday == DateTime.friday || day.weekday == DateTime.sunday) &&
+          !day.isBefore(films.start) &&
+          films.breakOn(day) == null) {
+        final filmsLeft = films.leftInWeekOf(day, goals.watched);
+        if (filmsLeft > 0) {
+          final next = films.queue(day, goals.watched).first;
+          plan.add(Nudge(
+            at(18),
+            'Tonight: ${next.label}${next.mins > 0 ? ', ${next.length}' : ''}',
+            '$filmsLeft of ${films.dueInWeekOf(day)} left this week. Popcorn time.',
+            page: 'goals',
+          ));
+        }
       }
 
       final upload = all

@@ -203,28 +203,31 @@ class _FilmCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final film = goals.pick;
-    final pace = goals.state.paceOn(AppClock.today());
-    final left = GoalsState.deadline.epochDay - AppClock.today().epochDay;
+    final plan = goals.plan;
+    if (plan == null) return const _Card(title: 'Films', children: []);
+    final watched = goals.state.watched;
+    final today = AppClock.today();
+    final due = plan.dueInWeekOf(today);
+    final done = due - plan.leftInWeekOf(today, watched);
+    final planned = plan.planned.where(goals.isWatched).length;
+    final seen = goals.seenByList;
     return _Card(
-      title: 'Letterboxd Top 500',
-      trailing: Text(
-        '${(goals.seen / 5).toStringAsFixed(1)}%',
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w900,
-          color: goalGreens[1],
-        ),
-      ),
+      title: due > 0 ? 'Films this week' : 'Films',
+      trailing: due > 0
+          ? Text(
+              '$done of $due',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+                color: goalGreens[1],
+              ),
+            )
+          : null,
       children: [
-        _Bar(goals.seen / 500),
-        const SizedBox(height: 8),
+        if (due > 0) ...[_Bar(done / due), const SizedBox(height: 8)],
         _muted(
           context,
-          '${goals.seen} of 500 · ${switch (pace) {
-            > 0 => '$pace ahead of pace',
-            < 0 => '${-pace} behind pace',
-            _ => 'on pace',
-          }} · ${left < 0 ? 0 : left} days left',
+          '${plan.statusOn(today, watched)} · $planned of ${plan.planned.length} planned films',
         ),
         if (film != null) ...[
           const SizedBox(height: 16),
@@ -252,7 +255,7 @@ class _FilmCard extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    _muted(context, '${film.year} · ${film.length} · #${film.rank}'),
+                    _muted(context, film.facts),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
@@ -276,10 +279,16 @@ class _FilmCard extends StatelessWidget {
             ],
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
+        for (final list in plan.mainLists) _ListRow(list, seen[list.key] ?? 0),
+        TextButton(
+          onPressed: () => _allLists(context),
+          child: const Text('All lists'),
+        ),
+        const SizedBox(height: 4),
         OutlinedButton(
           onPressed: () => AppNavigator.push(const FilmsPage(), fade: true),
-          child: const Text('See all 500'),
+          child: const Text('See the films'),
         ),
         const SizedBox(height: 4),
         TextButton(
@@ -293,6 +302,32 @@ class _FilmCard extends StatelessWidget {
       ],
     );
   }
+
+  Future<void> _allLists(BuildContext context) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+        ),
+        builder: (sheet) {
+          final plan = goals.plan!;
+          final seen = goals.seenByList;
+          return SafeArea(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              children: [
+                for (final list in [
+                  ...plan.mainLists,
+                  ...plan.lists.where((l) => !l.plan),
+                ])
+                  _ListRow(list, seen[list.key] ?? 0),
+              ],
+            ),
+          );
+        },
+      );
 
   Future<void> _letterboxd(BuildContext context) => showModalBottomSheet<void>(
         context: context,
@@ -347,9 +382,42 @@ class _FilmCard extends StatelessWidget {
     if (bytes == null || !context.mounted) return;
     await _guard(context, () async {
       final added = await goals.importExport(bytes);
-      return '$added new Top 500 films added.';
+      return '$added new films added.';
     });
   }
+}
+
+class _ListRow extends StatelessWidget {
+  const _ListRow(this.list, this.seen);
+
+  final FilmList list;
+  final int seen;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: () => AppNavigator.push(FilmsPage(list: list.key), fade: true),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      list.name,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  _muted(context, '$seen of ${list.size}'),
+                ],
+              ),
+              const SizedBox(height: 6),
+              _Bar(seen / list.size),
+            ],
+          ),
+        ),
+      );
 }
 
 class _YouTubeCard extends StatelessWidget {
@@ -608,7 +676,8 @@ class _CloudCard extends StatelessWidget {
       await context.read<HabitsController>().restoreRaw(stored!);
       await cloud.markLinked();
       if (context.mounted) {
-        context.read<GoalsController>().reload();
+        await context.read<GoalsController>().reload();
+        if (!context.mounted) return 'Progress restored.';
         await SettingsActions.reloadAll(context);
       }
       return 'Progress restored.';

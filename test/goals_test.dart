@@ -13,6 +13,7 @@ import 'package:streak/features/goals/goals_controller.dart';
 import 'package:streak/features/goals/goals_state.dart';
 import 'package:streak/features/habits/data/completion.dart';
 import 'package:streak/features/habits/data/habit.dart';
+import 'package:streak/features/habits/data/vacation.dart';
 import 'package:streak/features/habits/state/habits_controller.dart';
 import 'package:streak/features/statistics/data/habit_stats.dart';
 import 'package:streak/services/backup_service.dart';
@@ -32,6 +33,10 @@ List<int> _zip(String csv) {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late FilmPlan films;
+  setUpAll(() async => films = await FilmPlan.load());
+
   group('sync parsing', () {
     test('rss gives slug and watched day, lists are skipped', () {
       const xml = '''
@@ -109,13 +114,18 @@ void main() {
 
   group('nudges', () {
     final wednesday = DateTime(2027, 1, 6, 7);
-    const goals = GoalsState(startedOn: '2026-12-22', pickLabel: 'Up (2009), 1h 36m');
+    const goals = GoalsState(startedOn: '2026-12-22');
 
-    test('plan covers the day, film nights and the upload', () {
-      final plan = GoalNudges.plan(GoalSeed.habits(), goals, wednesday);
+    test('plan covers the day and the upload, no films in the exams', () {
+      final plan = GoalNudges.plan(
+        GoalSeed.habits(),
+        goals,
+        wednesday,
+        films: films,
+      );
       final first = plan.where((n) => n.at.day == 6).toList();
       expect([for (final n in first) n.at.hour], [8, 20, 22]);
-      expect(plan.where((n) => n.title.startsWith('Tonight')), hasLength(2));
+      expect(plan.where((n) => n.title.startsWith('Tonight')), isEmpty);
       expect(plan.where((n) => n.title.contains('upload')), hasLength(1));
       expect(plan.every((n) => n.at.isAfter(wednesday)), isTrue);
     });
@@ -129,39 +139,201 @@ void main() {
       expect(plan.where((n) => n.at.isSameDay(day.addDays(1))), isNotEmpty);
     });
 
-    test('films stop for the week once two are watched', () {
-      final plan = GoalNudges.plan(
-        GoalSeed.habits(),
-        GoalsState(
-          startedOn: '2026-12-22',
-          pickLabel: 'Up',
-          watched: const {'a': '2027-01-04', 'b': '2027-01-05'},
-        ),
-        wednesday,
-      );
-      expect(plan.where((n) => n.title.startsWith('Tonight')), isEmpty);
+    List<Nudge> filmNudges(DateTime now, [Map<String, String> watched = const {}]) =>
+        GoalNudges.plan(
+          GoalSeed.habits(),
+          GoalsState(watched: watched),
+          now,
+          films: films,
+        ).where((n) => n.title.startsWith('Tonight')).toList();
+
+    test('film nights name the next film and what is left', () {
+      final done = {for (final f in films.planned.take(11)) f.slug: '2027-01-26'};
+      // Eight older ones and three of this week's, all watched this week.
+      expect(filmNudges(DateTime(2027, 1, 27, 7), done), isEmpty);
+      final onTime = {
+        for (final f in films.planned.take(11))
+          f.slug: f.order! <= 8 ? '2027-01-24' : '2027-01-26',
+      };
+      final nudges = filmNudges(DateTime(2027, 1, 27, 7), onTime);
+      expect([for (final n in nudges) n.at.weekday], [5, 7]);
+      expect(nudges.first.body, startsWith('5 of 8 left this week'));
+      final friday = films.queue(DateTime(2027, 1, 29), onTime).first;
+      expect(nudges.first.title, contains(friday.label));
+    });
+
+    test('film nights wait for the start and pause in breaks', () {
+      expect(filmNudges(DateTime(2026, 12, 24, 7)), isEmpty);
+      // Friday 22 January is still exams, Sunday the 24th is not.
+      final first = filmNudges(DateTime(2027, 1, 20, 7));
+      expect([for (final n in first) n.at.day], [24]);
+      expect(filmNudges(DateTime(2027, 6, 9, 7)), isEmpty);
     });
   });
 
-  test('pace is two films a week from the starting line', () {
-    final state = GoalsState(
-      startedOn: '2026-12-22',
-      startCount: 1,
-      watched: const {'old': '', 'a': '2026-12-25', 'b': '2026-12-26'},
-    );
-    expect(state.paceOn(DateTime(2026, 12, 29)), 0);
-    expect(state.paceOn(DateTime(2027, 1, 5)), -2);
+  group('film plan', () {
+    Map<String, String> watchedTo(int order, [String day = '2027-01-24']) =>
+        {for (final f in films.planned.take(order)) f.slug: day};
+
+    test('the asset holds together', () {
+      expect(films.films, hasLength(2889));
+      expect({for (final f in films.films) f.slug}, hasLength(2889));
+      expect(
+        [for (final f in films.planned) f.order],
+        [for (var i = 1; i <= 777; i++) i],
+      );
+      expect(films.weeks.values.fold(0, (a, b) => a + b), 777);
+      for (final list in films.lists) {
+        expect(
+          films.films.where((f) => f.lists.contains(list.key)),
+          hasLength(list.size),
+          reason: list.name,
+        );
+      }
+      for (final film in films.planned) {
+        final monday = DateTime.parse(film.week!);
+        expect(films.weeks, contains(film.week));
+        expect(
+          [for (var i = 0; i < 7; i++) monday.addDays(i)]
+              .every((day) => films.breakOn(day) != null),
+          isFalse,
+          reason: film.slug,
+        );
+      }
+      expect(
+        [for (final l in films.mainLists) l.key].take(2),
+        ['bom', 'indian'],
+      );
+      expect(films.mainLists, hasLength(7));
+    });
+
+    test('pace', () {
+      final wednesday = DateTime(2027, 1, 27);
+      expect(films.paceOn(DateTime(2026, 12, 24), const {}), 0);
+      expect(films.paceOn(wednesday, watchedTo(5)), -3);
+      expect(films.paceOn(wednesday, watchedTo(8)), 0);
+      expect(films.paceOn(wednesday, watchedTo(16)), 0);
+      expect(films.paceOn(wednesday, watchedTo(18)), 2);
+      expect(films.statusOn(DateTime(2026, 12, 24), const {}), 'Starts 23 Jan');
+      expect(films.statusOn(DateTime(2027, 6, 10), const {}), 'On a break until 27 Jun');
+      expect(films.statusOn(wednesday, watchedTo(5)), '3 behind');
+      expect(films.statusOn(wednesday, watchedTo(8)), 'on pace');
+    });
+
+    test('a break adds nothing to what is due', () {
+      final due = films.planned
+          .where((f) => f.week!.compareTo('2027-06-07') < 0)
+          .length;
+      expect(films.paceOn(DateTime(2027, 6, 7), watchedTo(due)), 0);
+      expect(films.paceOn(DateTime(2027, 6, 28), watchedTo(due)), 0);
+      expect(films.paceOn(DateTime(2027, 6, 28), watchedTo(due - 1)), -1);
+      expect(films.paceOn(DateTime(2027, 7, 5), watchedTo(due)), -8);
+    });
+
+    test('films without a day never move the pace', () {
+      final wednesday = DateTime(2027, 1, 27);
+      expect(films.paceOn(wednesday, watchedTo(100, '')), 0);
+      expect(
+        films.paceOn(wednesday, {
+          ...watchedTo(8),
+          for (final f in films.planned.skip(300)) f.slug: '',
+        }),
+        0,
+      );
+    });
+
+    test('watching early uses up the week', () {
+      final wednesday = DateTime(2027, 1, 27);
+      expect(films.leftInWeekOf(wednesday, watchedTo(8)), 8);
+      expect(films.leftInWeekOf(wednesday, watchedTo(16)), 0);
+    });
+
+    test('the next film fits the day, and overdue ones keep their place', () {
+      Film next(DateTime day, [Map<String, String> watched = const {}]) =>
+          films.queue(day, watched).first;
+      expect(next(DateTime(2026, 12, 24)).order, 1);
+      final tuesday = next(DateTime(2027, 1, 26), watchedTo(8));
+      expect((tuesday.slot, tuesday.week), ('weekday', '2027-01-25'));
+      final saturday = next(DateTime(2027, 1, 30), watchedTo(8));
+      expect((saturday.slot, saturday.week), ('weekend', '2027-01-25'));
+      // Weeks later the first film missed is still first in its slot.
+      expect(next(DateTime(2027, 3, 6)).order, 1);
+      expect(next(DateTime(2027, 1, 27), watchedTo(16)).order, 17);
+      expect(films.queue(DateTime(2027, 3, 6), watchedTo(777)), isEmpty);
+      expect(films.queue(DateTime(2027, 3, 6), const {}), hasLength(777));
+    });
+  });
+
+  group('movie streak', () {
+    /// Moves the app's clock, which reads the day through its cutoff.
+    void travelTo(DateTime day) {
+      AppClock.cutoffHour = DateTime.now().difference(day).inHours;
+      addTearDown(() => AppClock.cutoffHour = 0);
+    }
+
+    Habit movies(List<DateTime> days, {bool breaks = true}) {
+      var habit = GoalSeed.habits()
+          .firstWhere((h) => h.id == GoalIds.movies)
+          .copyWith(vacations: breaks ? films.breaks : const []);
+      for (final day in days) {
+        habit = _done(habit, day);
+      }
+      return habit;
+    }
+
+    // Two movie days in each of three weeks, the exams, then one more week.
+    final before = [
+      for (final monday in [17, 24, 31]) ...[
+        DateTime(2027, 5, monday),
+        DateTime(2027, 5, monday + 1),
+      ],
+    ];
+    final after = [DateTime(2027, 6, 29), DateTime(2027, 6, 30)];
+
+    test('survives 7 to 27 June with no films', () {
+      travelTo(DateTime(2027, 7, 1, 12));
+      expect(AppClock.today(), DateTime(2027, 7, 1));
+      final habit = movies([...before, ...after]);
+      expect(habit.currentStreak, 4);
+      expect(habit.longestStreak, 4);
+      expect(movies([...before, ...after], breaks: false).currentStreak, 1);
+      expect(movies([...before, ...after], breaks: false).longestStreak, 3);
+      expect(movies(const []).currentStreak, 0);
+    });
+
+    test('a break week that meets the target counts', () {
+      travelTo(DateTime(2027, 7, 1, 12));
+      final habit = movies([
+        ...before,
+        DateTime(2027, 6, 15),
+        DateTime(2027, 6, 16),
+        ...after,
+      ]);
+      expect(habit.currentStreak, 5);
+      expect(habit.longestStreak, 5);
+    });
+
+    test('a normal week with one movie day still breaks it', () {
+      travelTo(DateTime(2027, 7, 15, 12));
+      final habit = movies([
+        ...before,
+        ...after,
+        DateTime(2027, 7, 6),
+        DateTime(2027, 7, 13),
+        DateTime(2027, 7, 14),
+      ]);
+      expect(habit.currentStreak, 1);
+      expect(habit.longestStreak, 4);
+    });
   });
 
   group('stored state', () {
-    TestWidgetsFlutterBinding.ensureInitialized();
     useEmptyStore();
 
     test('seeding runs once and starts the film count at zero', () async {
       await GoalSeed.run();
       expect(LocalStore.readHabits(), hasLength(6));
       expect(GoalsState.load().watched, isEmpty);
-      expect(GoalsState.load().paceOn(AppClock.today()), 0);
       await LocalStore.writeSetting('accentColor', 1);
       await GoalSeed.run();
       expect(LocalStore.setting('accentColor', 0), 1);
@@ -171,13 +343,107 @@ void main() {
       await GoalSeed.run();
       final habits = HabitsController();
       final goals = GoalsController(habits: habits, cloud: CloudAccount())
-        ..films = const [
-          Film(rank: 1, title: 'New', year: 2000, slug: 'new-film', poster: '', mins: 90),
-        ];
-      await goals.markWatched(goals.films.single);
-      await goals.markWatched(goals.films.single);
+        ..plan = films;
+      final film = goals.pick!;
+      await goals.markWatched(film);
+      await goals.markWatched(film);
       expect(goals.seen, 1);
       expect(habits.byId(GoalIds.movies)!.isCompletedOn(AppClock.today()), isTrue);
+    });
+
+    test('another one passes a film over but never drops it', () async {
+      await GoalSeed.run();
+      final goals = GoalsController(habits: HabitsController(), cloud: CloudAccount())
+        ..plan = films;
+      final first = goals.pick!;
+      goals.anotherPick();
+      final second = goals.pick!;
+      expect(second.slug, isNot(first.slug));
+      await goals.markWatched(second);
+      expect(goals.pick!.slug, first.slug);
+    });
+
+    test('an old save loads and the plan is applied once', () async {
+      await LocalStore.writeSetting('goalsSeeded', true);
+      const old = '{"watched":{"harakiri":"","up":"2026-12-23"},'
+          '"startedOn":"2026-12-22","startCount":1,"pick":"harakiri",'
+          '"pickLabel":"Harakiri","letterboxd":"someone","youtube":"",'
+          '"subscribers":{"2026-12-22":5},"syncedAt":7}';
+      await LocalStore.writeSetting('goals', old);
+      final seed = GoalSeed.habits().firstWhere((h) => h.id == GoalIds.movies);
+      final own = VacationPeriod(start: DateTime(2027, 9, 1), end: DateTime(2027, 9, 2));
+      await LocalStore.writeHabit(
+        _done(seed, AppClock.today()).copyWith(
+          name: 'Top 500 movie',
+          targetFrequency: 3,
+          vacations: [own, films.breaks.first],
+        ),
+      );
+      final habits = HabitsController();
+      final goals = GoalsController(habits: habits, cloud: CloudAccount())
+        ..plan = films;
+      await goals.applyPlan();
+
+      final habit = habits.byId(GoalIds.movies)!;
+      expect(habit.name, 'Movies');
+      expect(habit.targetFrequency, 3);
+      expect(habit.completions, hasLength(1));
+      expect(habit.vacations, hasLength(films.breaks.length + 1));
+      expect(goals.state.watched, {'harakiri': '', 'up': '2026-12-23'});
+      expect(goals.state.letterboxd, 'someone');
+      expect(GoalsState.load().planVersion, films.version);
+
+      final settled = jsonEncode(habit.toMap());
+      await goals.applyPlan();
+      await goals.reload();
+      expect(jsonEncode(habits.byId(GoalIds.movies)!.toMap()), settled);
+
+      // A newer plan swaps its own breaks and leaves the rest alone.
+      final moved = VacationPeriod(start: DateTime(2027, 5, 3), end: DateTime(2027, 5, 9));
+      goals.plan = FilmPlan(
+        version: 'newer',
+        start: films.start,
+        lists: films.lists,
+        breaks: [moved],
+        weeks: films.weeks,
+        films: films.films,
+      );
+      await goals.applyPlan();
+      expect(
+        [for (final v in habits.byId(GoalIds.movies)!.vacations) v.start],
+        [own.start, moved.start],
+      );
+
+      // An older backup brings back a save that never saw the plan.
+      await LocalStore.writeHabit(
+        habit.copyWith(name: 'Film club', vacations: const []),
+      );
+      await habits.reload();
+      await LocalStore.writeSetting('goals', old);
+      goals.plan = films;
+      await goals.reload();
+      expect(habits.byId(GoalIds.movies)!.name, 'Film club');
+      expect(
+        habits.byId(GoalIds.movies)!.vacations,
+        hasLength(films.breaks.length),
+      );
+    });
+
+    test('the export matches the whole plan by title and year', () async {
+      await GoalSeed.run();
+      final goals = GoalsController(habits: HabitsController(), cloud: CloudAccount())
+        ..plan = films;
+      final added = await goals.importExport(_zip(
+        'Date,Name,Year,Letterboxd URI\n'
+        '2024-01-01,Star Wars,1977,u\n2024-01-01,Drishyam,2013,u\n'
+        '2024-01-01,Gangs of Wasseypur – Part 1,2012,u\n2024-01-01,Unknown,1999,u',
+      ));
+      expect(added, 3);
+      expect(goals.state.watched.keys, contains('drishyam'));
+      expect(goals.state.watched.keys, isNot(contains('drishyam-2015')));
+      // Star Wars came without a day, so it is no longer due: seven are.
+      expect(films.paceOn(DateTime(2027, 1, 27), goals.state.watched), -7);
+      expect(goals.seenByList['lb500'], 1);
     });
 
     test('the perfect day fires exactly when the last daily goal lands', () async {

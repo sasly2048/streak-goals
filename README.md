@@ -61,7 +61,7 @@ It starts with my own six goals. Edit them, remove them, or add yours.
 
 I added these two for my own use, because films and videos are goals too. They are extras: the habit tracker works without connecting either one.
 
-- 🍿 **Letterboxd:** reads your public diary feed, and an export ZIP brings in older history. It also has a tracker for the Letterboxd Top 500, with posters, search, progress, and a pick for what to watch next.
+- 🍿 **Letterboxd:** reads your public diary feed, and an export ZIP brings in older history. It also has a dated plan for finishing seven film lists, the Letterboxd Top 500 among them, with posters, search, progress per list, and a pick for what to watch next.
 - 🎬 **YouTube:** reads your public channel page for subscribers and uploads, and shows progress to the next milestone.
 
 🔌 **Want another one?** Fork the project and add your own. The existing connectors are in [`goal_sync.dart`](lib/features/goals/goal_sync.dart), which is a good starting point, and pull requests are welcome.
@@ -110,7 +110,7 @@ Use only the anon key, never the `service_role` key. Row-Level Security keeps ea
 
 ```
 lib/features/goals/     Goals tab, nudges, connectors, account
-assets/goals/           Top 500 list
+assets/goals/           Film plan
 android/app/src/main/   Kotlin widgets
 supabase/schema.sql     Backup table and its access rules
 test/                   Flutter tests

@@ -3,6 +3,19 @@
 Changes made in Streak Goals. For the original app, see the
 [Streak releases](https://github.com/InlitX/streak/releases).
 
+## 2026-12-24
+
+### Added
+- Film plan: 777 films from seven lists, week by week from 23 January 2027 to the end of 2028, with progress for 15 lists
+
+### Changed
+- The next film follows the plan instead of being random, and film nudges say what is left this week
+- Pace is measured against the plan, and exam breaks pause it
+
+### Fixed
+- A week with vacation days no longer breaks a weekly streak
+- Restoring a backup from Settings now refreshes the Goals tab
+
 ## 2026-12-22
 
 Forked from Streak 2.13.0 and modified by Raghavendra G.

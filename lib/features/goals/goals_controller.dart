@@ -1,15 +1,14 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:streak/core/database/local_store.dart';
 import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/features/goals/cloud_account.dart';
 import 'package:streak/features/goals/goal_nudges.dart';
+import 'package:streak/features/goals/goal_seed.dart';
 import 'package:streak/features/goals/goal_sync.dart';
 import 'package:streak/features/goals/goals_state.dart';
+import 'package:streak/features/habits/data/vacation.dart';
 import 'package:streak/features/habits/state/habits_controller.dart';
 import 'package:streak/services/notification_service.dart';
 
@@ -24,14 +23,37 @@ class GoalsController extends ChangeNotifier {
   final CloudAccount cloud;
 
   GoalsState state = GoalsState.load();
-  List<Film> films = const [];
+  FilmPlan? plan;
   bool syncing = false;
   List<String> problems = const [];
 
   AppLifecycleListener? _life;
   bool _disposed = false;
 
-  Film? get pick => films.where((f) => f.slug == state.pick).firstOrNull;
+  /// How often "Another one" was tapped, and on which day.
+  int _skips = 0;
+  String _skippedOn = '';
+
+  List<Film> get films => plan?.films ?? const [];
+
+  Film? get pick {
+    final today = AppClock.today();
+    final queue = plan?.queue(today, state.watched) ?? const [];
+    if (queue.isEmpty) return null;
+    return queue[_skippedOn == isoDay(today) ? _skips % queue.length : 0];
+  }
+
+  /// List key to the number of its films watched.
+  Map<String, int> get seenByList {
+    final seen = <String, int>{};
+    for (final film in films) {
+      if (!isWatched(film)) continue;
+      for (final key in film.lists) {
+        seen[key] = (seen[key] ?? 0) + 1;
+      }
+    }
+    return seen;
+  }
 
   int get seen => state.watched.length;
 
@@ -43,12 +65,8 @@ class GoalsController extends ChangeNotifier {
       onResume: _wake,
       onHide: () => unawaited(cloud.autoBackup()),
     );
-    final raw = await rootBundle.loadString('assets/goals/top500.json');
-    films = [
-      for (final map in jsonDecode(raw) as List)
-        Film.fromMap(map as Map<String, dynamic>),
-    ];
-    if (pick == null || isWatched(pick!)) await _choose();
+    plan = await FilmPlan.load();
+    await applyPlan();
     notifyListeners();
     await NotificationService().requestNotifications();
     await _wake();
@@ -67,6 +85,7 @@ class GoalsController extends ChangeNotifier {
   }
 
   Future<void> _wake() async {
+    notifyListeners();
     await GoalNudges.replan();
     final last = DateTime.fromMillisecondsSinceEpoch(state.syncedAt);
     if (DateTime.now().difference(last) >= _syncEvery) await sync();
@@ -79,27 +98,60 @@ class GoalsController extends ChangeNotifier {
     await next.save();
   }
 
-  void reload() {
+  Future<void> reload() async {
     state = GoalsState.load();
     notifyListeners();
-    unawaited(GoalNudges.replan());
+    await applyPlan();
+    await GoalNudges.replan();
   }
 
-  Future<void> _choose() async {
-    final left = [
-      for (final film in films)
-        if (!isWatched(film) && film.slug != state.pick) film,
-    ];
-    final next = left.isEmpty ? null : left[Random().nextInt(left.length)];
+  /// Puts the plan's breaks on the movies habit, once per plan version. A new
+  /// version swaps the breaks an older one added, except those already over.
+  Future<void> applyPlan() async {
+    final plan = this.plan;
+    if (plan == null || state.planVersion == plan.version) return;
+    String key(VacationPeriod v) =>
+        '${isoDay(v.start)}/${v.end == null ? '' : isoDay(v.end!)}';
+    final habit = habits.byId(GoalIds.movies);
+    if (habit != null) {
+      final today = AppClock.today();
+      final kept = [
+        for (final v in habit.vacations)
+          if (!state.planBreaks.contains(key(v)) || v.end!.isBefore(today)) v,
+      ];
+      final known = kept.map(key).toSet();
+      final seed = GoalSeed.habits().firstWhere((h) => h.id == GoalIds.movies);
+      final updated = habit.copyWith(
+        name: habit.name == 'Top 500 movie' ? seed.name : null,
+        description: habit.description == 'Two a week from the Letterboxd Top 500.'
+            ? seed.description
+            : null,
+        vacations: [
+          ...kept,
+          for (final pause in plan.breaks)
+            if (known.add(key(pause))) pause,
+        ],
+      );
+      try {
+        await habits.update(updated);
+      } catch (e) {
+        // The habit is stored by now. Only its reminders were not refreshed.
+        debugPrint('Could not refresh the movie reminders: $e');
+      }
+    }
     await _set(state.copyWith(
-      pick: next?.slug ?? '',
-      pickLabel: next == null ? '' : '${next.label}, ${next.length}',
+      planVersion: plan.version,
+      planBreaks: plan.breaks.map(key).toList(),
     ));
   }
 
-  Future<void> anotherPick() async {
-    await _choose();
-    await GoalNudges.replan();
+  /// Shows the next film in line for the rest of the day. The one passed over
+  /// keeps its place.
+  void anotherPick() {
+    final today = isoDay(AppClock.today());
+    _skips = _skippedOn == today ? _skips + 1 : 1;
+    _skippedOn = today;
+    notifyListeners();
   }
 
   Future<void> markWatched(Film film) async {
@@ -122,12 +174,12 @@ class GoalsController extends ChangeNotifier {
     };
     if (fresh.isEmpty) return 0;
     await _set(state.copyWith(watched: {...state.watched, ...fresh}));
-    if (fresh.containsKey(state.pick)) await _choose();
+    _skips = 0;
     return fresh.length;
   }
 
-  /// Returns how many Top 500 films the export added. They were watched before
-  /// the challenge, so they move the starting line instead of the pace.
+  /// Returns how many films the export added. It has no reliable watch days, so
+  /// they get none, which also keeps them out of the pace.
   Future<int> importExport(List<int> zip) async {
     final keys = watchedInExport(zip);
     final added = await _addWatched({

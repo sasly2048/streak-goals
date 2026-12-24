@@ -62,18 +62,20 @@ class _FilmPosterState extends State<FilmPoster> {
       borderRadius: BorderRadius.circular(widget.radius),
       child: AspectRatio(
         aspectRatio: 2 / 3,
-        child: FutureBuilder<File?>(
-          future: _files[film.slug] ??= _load(film),
-          builder: (_, snapshot) => snapshot.data == null
-              ? blank
-              : Image.file(
-                  snapshot.data!,
-                  fit: BoxFit.cover,
-                  cacheWidth: 300,
-                  semanticLabel: film.label,
-                  errorBuilder: (_, _, _) => blank,
-                ),
-        ),
+        child: film.poster.isEmpty
+            ? blank
+            : FutureBuilder<File?>(
+                future: _files[film.slug] ??= _load(film),
+                builder: (_, snapshot) => snapshot.data == null
+                    ? blank
+                    : Image.file(
+                        snapshot.data!,
+                        fit: BoxFit.cover,
+                        cacheWidth: 300,
+                        semanticLabel: film.label,
+                        errorBuilder: (_, _, _) => blank,
+                      ),
+              ),
       ),
     );
   }

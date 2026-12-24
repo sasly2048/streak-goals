@@ -18,6 +18,7 @@ import 'package:streak/core/utils/app_snackbar.dart';
 import 'package:streak/core/utils/share_origin.dart';
 import 'package:streak/core/widgets/app_confirm_dialog.dart';
 import 'package:streak/features/focus/state/focus_controller.dart';
+import 'package:streak/features/goals/goals_controller.dart';
 import 'package:streak/features/habits/state/categories_controller.dart';
 import 'package:streak/features/habits/state/habits_controller.dart';
 import 'package:streak/features/room/state/room_controller.dart';
@@ -82,6 +83,8 @@ class SettingsActions {
       if (replace) await context.read<SettingsController>().reloadFromStore();
       if (!context.mounted) return;
       if (replace) controller.recount();
+      if (replace) await context.read<GoalsController>().reload();
+      if (!context.mounted) return;
       context.read<RoomController>().reload();
       context.read<NotesController>().reload();
       context.read<FocusController>().reload();

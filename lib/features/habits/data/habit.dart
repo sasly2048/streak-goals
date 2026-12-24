@@ -935,6 +935,16 @@ class Habit {
     );
   }
 
+  /// Such a week counts when its target was met and is skipped when it was not.
+  bool _hasVacationInWeek(DateTime start) {
+    if (vacations.isEmpty) return false;
+    for (var i = 0; i < 7; i++) {
+      final day = start.addDays(i);
+      if (vacations.any((v) => v.contains(day))) return true;
+    }
+    return false;
+  }
+
   late final int currentStreak = _currentStreak();
 
   int _currentStreak() {
@@ -985,8 +995,13 @@ class Habit {
           streak++;
         }
         first = first.addDays(-7);
-        while (_countInRange(first, first.addDays(6)) >= targetFrequency) {
-          streak++;
+        final oldest = floor.startOfWeek(weekStart);
+        while (!first.isBefore(oldest)) {
+          if (_countInRange(first, first.addDays(6)) >= targetFrequency) {
+            streak++;
+          } else if (!_hasVacationInWeek(first)) {
+            break;
+          }
           first = first.addDays(-7);
         }
         return streak;
@@ -1120,7 +1135,7 @@ class Habit {
           if (_countInRange(start, start.addDays(6)) >=
               targetFrequency) {
             run++;
-          } else {
+          } else if (!_hasVacationInWeek(start)) {
             run = 0;
           }
           if (run > best) best = run;

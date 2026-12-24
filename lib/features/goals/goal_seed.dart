@@ -71,9 +71,9 @@ class GoalSeed {
         ),
         Habit(
           id: GoalIds.movies,
-          name: 'Top 500 movie',
+          name: 'Movies',
           icon: 'clapperboard',
-          description: 'Two a week from the Letterboxd Top 500.',
+          description: 'Two movie days a week. The film plan picks what to watch.',
           color: const Color(0xFF10B981),
           order: 4,
           interval: HabitInterval.weekly,
