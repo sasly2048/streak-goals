@@ -32,7 +32,8 @@ object FilmsCard {
             JSONArray()
                 .put(JSONObject().put("name", "Box Office Top 100").put("done", 60).put("total", 100))
                 .put(JSONObject().put("name", "Indian Top 100").put("done", 40).put("total", 100))
-                .put(JSONObject().put("name", "Letterboxd Top 500").put("done", 125).put("total", 500)),
+                .put(JSONObject().put("name", "Letterboxd Top 500").put("done", 125).put("total", 500))
+                .put(JSONObject().put("name", "IMDb Top 250").put("done", 80).put("total", 250)),
         )
 
     /** Whole percent, rounded down so 100% means every film. */
@@ -59,7 +60,7 @@ object FilmsCard {
 
         val inner = heightDp - PAD * 2
         val wide = widthDp >= 210f
-        val ring = minOf(inner, if (wide) widthDp * 0.32f else widthDp - PAD * 2).coerceIn(40f, 130f)
+        val ring = minOf(inner, if (wide) widthDp * 0.36f else widthDp - PAD * 2).coerceIn(40f, 150f)
         val percent = percent(data)
         val ringX = if (wide) PAD else (widthDp - ring) / 2
         put(
@@ -71,50 +72,54 @@ object FilmsCard {
         val x = PAD + ring + 16f
         val room = widthDp - x - PAD
         val done = data.optInt("done").toString()
-        val big = WidgetDraw.text(context, done, 28f, style.content, 800, room)
+        val next = data.optString("next")
+        val lists = data.optJSONArray("lists") ?: JSONArray()
+
+        // As many lists as fit, then the largest text that still fits them.
+        fun head(u: Float) = WidgetDraw.lineDp(context, 28f * u, 800) +
+            WidgetDraw.lineDp(context, 11.5f * u, 650) +
+            if (next.isEmpty()) 0f else WidgetDraw.lineDp(context, 11.5f * u, 600)
+        fun row(u: Float) = WidgetDraw.lineDp(context, 11f * u, 650) + 9f * u
+        val rows = ((inner - head(1f) - 6f) / row(1f)).toInt().coerceIn(0, lists.length())
+        fun total(u: Float) = head(u) + if (rows > 0) 6f * u + rows * row(u) - 4f * u else 0f
+        val u = generateSequence(1.3f) { it - 0.02f }.first { it <= 1f || total(it) <= inner }
+
+        val big = WidgetDraw.text(context, done, 28f * u, style.content, 800, room)
         val of = " / ${data.optInt("total")} films"
         val left = room - big.width / d
-        val ofSize = WidgetDraw.fit(context, of, 14f, 10f, 700, left)
-        val lift = WidgetDraw.descentDp(context, 28f, 800) - WidgetDraw.descentDp(context, ofSize, 700)
+        val ofSize = WidgetDraw.fit(context, of, 14f * u, 10f, 700, left)
+        val lift = WidgetDraw.descentDp(context, 28f * u, 800) - WidgetDraw.descentDp(context, ofSize, 700)
         val small = WidgetDraw.text(context, of, ofSize, style.muted, 700, left)
+        val line = data.optString("status")
+        val status = WidgetDraw.text(
+            context, line, WidgetDraw.fit(context, line, 11.5f * u, 10f, 650, room), style.content, 650, room,
+        )
 
-        val status = WidgetDraw.text(context, data.optString("status"), 11.5f, style.content, 650, room)
-        val next = data.optString("next").takeIf { it.isNotEmpty() }
-            ?.let { WidgetDraw.text(context, "Next: $it", 11.5f, style.muted, 600, room) }
-
-        val head = high(big) + high(status)
-        val lists = data.optJSONArray("lists") ?: JSONArray()
-        val row = high(WidgetDraw.text(context, "0", 11f, style.content, 650)) + 9f
-        val showNext = next != null && head + high(next) <= inner
-        val used = head + if (showNext) high(next!!) else 0f
-        val rows = ((inner - used - 6f) / row).toInt().coerceIn(0, lists.length())
-        var y = (heightDp - used - if (rows > 0) 6f + rows * row - 4f else 0f) / 2
-
+        var y = ((heightDp - total(u)) / 2).coerceAtLeast(0f)
         put(big, x, y)
         put(small, x + big.width / d, y + high(big) - high(small) - lift)
         y += high(big)
         put(status, x, y)
-        y += high(status)
-        if (showNext) {
-            put(next!!, x, y)
-            y += high(next)
+        y += WidgetDraw.lineDp(context, 11.5f * u, 650)
+        if (next.isNotEmpty() && y + 10f < heightDp) {
+            put(WidgetDraw.text(context, "Next: $next", 11.5f * u, style.muted, 600, room), x, y)
+            y += WidgetDraw.lineDp(context, 11.5f * u, 600)
         }
-        y += 6f
+        y += 6f * u
         for (i in 0 until rows) {
             val list = lists.getJSONObject(i)
-            val count = WidgetDraw.text(context, "${list.optInt("done")}/${list.optInt("total")}", 11f, style.muted, 650)
-            val name = WidgetDraw.text(context, list.optString("name"), 11f, style.content, 650, room - count.width / d - 8f)
+            val count = WidgetDraw.text(context, "${list.optInt("done")}/${list.optInt("total")}", 11f * u, style.muted, 650)
+            val name = WidgetDraw.text(context, list.optString("name"), 11f * u, style.content, 650, room - count.width / d - 8f)
             put(name, x, y)
             put(count, x + room - count.width / d, y)
             val share = list.optInt("done").toFloat() / list.optInt("total").coerceAtLeast(1)
-            meter(canvas, d, x, y + high(name) + 1f, room, share, style.content)
-            y += row
+            meter(canvas, d, x, y + high(name) + u, room, 4f * u, share, style.content)
+            y += row(u)
         }
         return bitmap
     }
 
-    private fun meter(canvas: Canvas, d: Float, x: Float, y: Float, width: Float, share: Float, ink: Color) {
-        val h = 4f
+    private fun meter(canvas: Canvas, d: Float, x: Float, y: Float, width: Float, h: Float, share: Float, ink: Color) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink.copy(alpha = 0.14f).toArgb() }
         fun bar(w: Float) =
             canvas.drawRoundRect(RectF(x * d, y * d, (x + w) * d, (y + h) * d), h * d / 2, h * d / 2, paint)

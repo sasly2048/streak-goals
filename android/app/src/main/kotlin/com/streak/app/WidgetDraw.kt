@@ -124,6 +124,9 @@ object WidgetDraw {
     fun descentDp(context: Context, sizeSp: Float, weight: Int): Float =
         paint(context, sizeSp, 0, weight).fontMetrics.descent / density(context)
 
+    fun lineDp(context: Context, sizeSp: Float, weight: Int): Float =
+        paint(context, sizeSp, 0, weight).fontMetrics.run { descent - ascent } / density(context)
+
     fun haloText(
         context: Context,
         value: String,

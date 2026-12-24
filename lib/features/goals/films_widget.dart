@@ -11,7 +11,7 @@ import 'package:streak/services/home_widget_service.dart';
 class FilmsWidget {
   const FilmsWidget._();
 
-  static const _rows = 3;
+  static const _rows = 4;
 
   static Future<void> sync(FilmPlan plan, GoalsState state) async {
     if (!hasHomeWidgets) return;
