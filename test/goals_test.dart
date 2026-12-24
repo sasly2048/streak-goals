@@ -176,8 +176,8 @@ void main() {
         {for (final f in films.planned.take(order)) f.slug: day};
 
     test('the asset holds together', () {
-      expect(films.films, hasLength(2889));
-      expect({for (final f in films.films) f.slug}, hasLength(2889));
+      expect(films.films, hasLength(1738));
+      expect({for (final f in films.films) f.slug}, hasLength(1738));
       expect(
         [for (final f in films.planned) f.order],
         [for (var i = 1; i <= 777; i++) i],
@@ -397,6 +397,28 @@ void main() {
       await goals.applyPlan();
       await goals.reload();
       expect(jsonEncode(habits.byId(GoalIds.movies)!.toMap()), settled);
+
+      // The same breaks under a newer version are not added twice, and films
+      // the plan no longer has stay watched without counting for a list.
+      goals.plan = FilmPlan(
+        version: 'same breaks',
+        start: films.start,
+        lists: films.lists,
+        breaks: films.breaks,
+        weeks: films.weeks,
+        films: [
+          for (final f in films.films)
+            if (!goals.isWatched(f)) f,
+        ],
+      );
+      await goals.applyPlan();
+      final again = habits.byId(GoalIds.movies)!;
+      expect(goals.state.planVersion, 'same breaks');
+      expect(again.vacations, hasLength(films.breaks.length + 1));
+      expect({for (final v in again.vacations) v.start}, hasLength(films.breaks.length + 1));
+      expect(again.targetFrequency, 3);
+      expect(goals.state.watched, {'harakiri': '', 'up': '2026-12-23'});
+      expect(goals.seenByList, isEmpty);
 
       // A newer plan swaps its own breaks and leaves the rest alone.
       final moved = VacationPeriod(start: DateTime(2027, 5, 3), end: DateTime(2027, 5, 9));
