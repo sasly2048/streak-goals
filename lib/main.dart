@@ -20,9 +20,12 @@ import 'package:streak/features/focus/state/focus_actions.dart';
 import 'package:streak/features/focus/state/focus_controller.dart';
 import 'package:streak/features/focus/widgets/focus_pill.dart';
 import 'package:streak/features/goals/cloud_account.dart';
+import 'package:streak/features/goals/films_page.dart';
+import 'package:streak/features/goals/films_widget.dart';
 import 'package:streak/features/goals/goal_seed.dart';
 import 'package:streak/features/goals/goals_controller.dart';
 import 'package:streak/features/goals/goals_page.dart';
+import 'package:streak/features/goals/goals_state.dart';
 import 'package:streak/features/goals/perfect_day.dart';
 import 'package:streak/features/habits/data/habit.dart';
 import 'package:streak/features/habits/data/streak_milestones.dart';
@@ -256,6 +259,7 @@ void _openPage(String page) {
   if (page == 'todos') _openTodos();
   if (page == 'todoNew') AppNavigator.push(const TodosPage(compose: true), fade: true);
   if (page == 'stats') AppNavigator.push(const StatisticsPage(), fade: true);
+  if (page == 'films') AppNavigator.push(const FilmsPage(), fade: true);
   if (page == 'focus') _openFocus();
   if (page == 'focusPage') _openFocusHome();
   if (page == 'focusStart') _startFreeFocus();
@@ -346,6 +350,9 @@ Future<void> widgetActionEntrypoint() async {
     }
     await HomeWidgetService.sync(habits, renderIcons: false);
     await TodosWidgetService.sync(todos);
+    if (GoalsController.enabled) {
+      await FilmsWidget.sync(await FilmPlan.load(), GoalsState.load());
+    }
     await NotificationService().rescheduleTodos(todos);
     await BackupService.runAutoIfDue();
   } catch (e) {

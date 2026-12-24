@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:streak/core/database/local_store.dart';
 import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/features/goals/cloud_account.dart';
+import 'package:streak/features/goals/films_widget.dart';
 import 'package:streak/features/goals/goal_nudges.dart';
 import 'package:streak/features/goals/goal_seed.dart';
 import 'package:streak/features/goals/goal_shade.dart';
@@ -453,6 +454,32 @@ void main() {
       expect(
         habits.byId(GoalIds.movies)!.vacations,
         hasLength(films.breaks.length),
+      );
+    });
+
+    test('the film widget counts a film once, however many lists it is on', () {
+      final first = films.planned.first;
+      final before = FilmsWidget.payload(films, const {}, DateTime(2026, 12, 24));
+      expect(first.lists.length, greaterThan(1));
+      expect(before['done'], 0);
+      expect(before['status'], 'Starts 23 Jan');
+      expect(before['next'], first.title);
+      expect(
+        (before['lists']! as List).first,
+        {'name': 'Box Office Top 100', 'done': 0, 'total': 100},
+      );
+      final bom = {
+        for (final f in films.films)
+          if (f.lists.contains('bom')) f.slug: '',
+      };
+      final after = FilmsWidget.payload(films, bom, DateTime(2027, 1, 27));
+      expect(after['done'], 100);
+      expect(after['total'], before['total']);
+      expect(after['status'], contains(' this week · '));
+      // The finished list steps aside.
+      expect(
+        [for (final l in after['lists']! as List) (l as Map)['name']],
+        isNot(contains('Box Office Top 100')),
       );
     });
 

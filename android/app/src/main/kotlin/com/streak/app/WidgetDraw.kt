@@ -38,8 +38,8 @@ enum class WeekMark { DONE, PART, MISSED, RELAPSE, TODAY, EMPTY, OFF }
 object WidgetDraw {
 
     private const val FONT = "flutter_assets/fonts/GoogleSansFlex.ttf"
-    private val GREEN_A = 0xFF6EE78C.toInt()
-    private val GREEN_B = 0xFF24B25C.toInt()
+    val GREEN_A = 0xFF6EE78C.toInt()
+    val GREEN_B = 0xFF24B25C.toInt()
     private val faces = HashMap<Int, Typeface>()
     private val cache = LinkedHashMap<String, Bitmap>()
 

@@ -10,4 +10,6 @@
     <string name="widget_focus_board_label">Streak focus board</string>
     <string name="widget_todos_label">Streak to-do</string>
     <string name="widget_todos_description">See what is left to do today</string>
+    <string name="widget_films_label">Film plan</string>
+    <string name="widget_films_description">How far you are through your film lists</string>
 </resources>

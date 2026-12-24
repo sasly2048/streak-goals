@@ -156,6 +156,15 @@ fun StatsSample(s: WidgetStyle, art: Boolean) {
 }
 
 @Composable
+fun FilmsSample(s: WidgetStyle) {
+    val context = LocalContext.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val data = remember { FilmsCard.load(context) ?: FilmsCard.sample() }
+        Bmp(FilmsCard.draw(context, data, s, maxWidth.value, maxHeight.value), context)
+    }
+}
+
+@Composable
 fun TodayProgressSample(s: WidgetStyle) {
     val context = LocalContext.current
     val side = 158f

@@ -80,7 +80,7 @@ private val swatches = listOf(
     0x009688, 0x4CAF50, 0xFFC107, 0xFF9800, 0xF44336, 0xE91E63, 0x607D8B,
 )
 
-private enum class WType { HABIT, TODAY, STATS, HEATMAP, TODOS, FOCUS }
+private enum class WType { HABIT, TODAY, STATS, HEATMAP, TODOS, FOCUS, FILMS }
 
 private data class HabitOption(val id: String?, val name: String, val color: Color)
 
@@ -175,6 +175,7 @@ class WidgetConfigActivity : ComponentActivity() {
         if (!declared.isNullOrEmpty()) return declared
         val providers = listOf(
             TodosWidgetProvider::class.java,
+            FilmsWidgetProvider::class.java,
             TodayWidgetProvider::class.java,
             StatsWidgetProvider::class.java,
             FocusWidgetProvider::class.java,
@@ -258,6 +259,7 @@ class WidgetConfigActivity : ComponentActivity() {
 
     private fun widgetFor(t: WType): GlanceAppWidget = when (t) {
         WType.TODOS -> TodosWidget()
+        WType.FILMS -> FilmsWidget()
         WType.TODAY -> TodayWidget()
         WType.STATS -> StatsWidget()
         WType.FOCUS -> if (board) FocusBoardWidget() else FocusWidget()
@@ -902,6 +904,7 @@ class WidgetConfigActivity : ComponentActivity() {
                 WType.FOCUS -> if (board) FocusBoardSample(style, look.colors) else FocusSample(style)
                 WType.HEATMAP -> Box(Modifier.padding(14.dp)) { LivePreview(style, layout, habitId, allColor) }
                 WType.TODOS -> TodosSample(style, art, look)
+                WType.FILMS -> FilmsSample(style)
             }
         }
     }

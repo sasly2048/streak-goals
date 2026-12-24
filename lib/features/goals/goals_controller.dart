@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:streak/core/database/local_store.dart';
 import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/features/goals/cloud_account.dart';
+import 'package:streak/features/goals/films_widget.dart';
 import 'package:streak/features/goals/goal_nudges.dart';
 import 'package:streak/features/goals/goal_seed.dart';
 import 'package:streak/features/goals/goal_sync.dart';
@@ -84,8 +85,13 @@ class GoalsController extends ChangeNotifier {
     if (!_disposed) super.notifyListeners();
   }
 
+  void _syncWidget() {
+    if (plan case final plan?) unawaited(FilmsWidget.sync(plan, state));
+  }
+
   Future<void> _wake() async {
     notifyListeners();
+    _syncWidget();
     await GoalNudges.replan();
     final last = DateTime.fromMillisecondsSinceEpoch(state.syncedAt);
     if (DateTime.now().difference(last) >= _syncEvery) await sync();
@@ -95,12 +101,14 @@ class GoalsController extends ChangeNotifier {
   Future<void> _set(GoalsState next) async {
     state = next;
     notifyListeners();
+    _syncWidget();
     await next.save();
   }
 
   Future<void> reload() async {
     state = GoalsState.load();
     notifyListeners();
+    _syncWidget();
     await applyPlan();
     await GoalNudges.replan();
   }

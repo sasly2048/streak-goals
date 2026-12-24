@@ -23,7 +23,7 @@ void main() {
         .where((f) => f.endsWith('WidgetProvider.kt'))
         .map((f) => f.replaceAll('.kt', ''))
         .toList();
-    expect(classes, hasLength(7));
+    expect(classes, hasLength(8));
     for (final name in classes) {
       await HomeWidgetService.updateProvider(name);
     }
