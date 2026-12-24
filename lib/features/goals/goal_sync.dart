@@ -59,6 +59,11 @@ Map<String, String> parseLetterboxdRss(String xml) {
   return films;
 }
 
+/// The poster address in a Letterboxd film page, or null.
+String? parsePoster(String html) => RegExp(
+      r'"image":"(https://a\.ltrbxd\.com/[^"]+)"',
+    ).firstMatch(html)?[1];
+
 /// RFC 4180: quoted fields may hold commas, doubled quotes and newlines.
 List<List<String>> parseCsv(String source) {
   final rows = <List<String>>[];

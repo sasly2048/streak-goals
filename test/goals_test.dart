@@ -44,6 +44,11 @@ void main() {
 <letterboxd:watchedDate>2027-01-02</letterboxd:watchedDate></item>
 <item><title>My list</title><link>https://letterboxd.com/u/list/best/</link></item>''';
       expect(parseLetterboxdRss(xml), {'harakiri': '2027-01-02'});
+      expect(
+        parsePoster('{"image":"https://a.ltrbxd.com/resized/up-crop.jpg?v=1","name":"Up"}'),
+        'https://a.ltrbxd.com/resized/up-crop.jpg?v=1',
+      );
+      expect(parsePoster('<html>Just a moment...</html>'), isNull);
     });
 
     test('export handles quotes, commas and a byte order mark', () {

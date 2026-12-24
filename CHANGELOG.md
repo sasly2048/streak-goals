@@ -15,6 +15,7 @@ Changes made in Streak Goals. For the original app, see the
 ### Fixed
 - A week with vacation days no longer breaks a weekly streak
 - Restoring a backup from Settings now refreshes the Goals tab
+- Films without a poster in the plan now load it from their Letterboxd page
 
 ## 2026-12-22
 
